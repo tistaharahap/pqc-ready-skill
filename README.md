@@ -29,7 +29,11 @@ pqc-ready-skill/
 │   │   ├── bitcoin-and-blockchain.md  exposure and proposals
 │   │   └── glossary.md                plain-language terms
 │   └── scripts/pqc_scan.py    crypto inventory scanner (Python 3.8+, no dependencies)
-├── package.sh                 rebuilds dist/pqc-ready.plugin and dist/pqc-ready.skill
+├── tests/                     scanner and packaging tests (standard library unittest)
+├── tools/validate_plugin.py   checks manifests and SKILL.md before packaging
+├── .github/workflows/         CI on every push and PR; release bundles on version tags
+├── package.sh                 builds dist/pqc-ready.plugin and dist/pqc-ready-skill.zip
+├── LICENSE                    MIT
 └── README.md
 ```
 
@@ -46,8 +50,47 @@ pqc-ready-skill/
 
 ## Install
 
-The repository is both the plugin and a one-plugin marketplace:
-https://github.com/tistaharahap/pqc-ready-skill
+### Claude desktop app (recommended)
+
+Plugins you add in the desktop app are saved to your Claude account, so the
+same install also shows up in chat on claude.ai and mobile, in Cowork, and in
+Claude Code (as a synced plugin). Pick one of these three ways.
+
+**1. Add this repository as a marketplace (gets updates).**
+
+1. Open the Claude desktop app and go to **Customize > Plugins**.
+2. Select **Add > Add marketplace** and enter `tistaharahap/pqc-ready-skill`.
+3. Find **pqc-ready** in the list and select **Add**.
+4. Optional: on the marketplace, turn on **Sync automatically** so new
+   versions arrive without you doing anything. Otherwise use
+   **Check for updates** now and then.
+
+**2. Upload the plugin file (no GitHub needed).**
+
+1. Download [`pqc-ready.plugin`](https://github.com/tistaharahap/pqc-ready-skill/releases/latest/download/pqc-ready.plugin)
+   from the [latest release](https://github.com/tistaharahap/pqc-ready-skill/releases/latest).
+2. In the desktop app, go to **Customize > Plugins > Add > Upload plugin** and
+   choose the file.
+
+An uploaded plugin does not update itself. Upload the newer file to update.
+
+**3. Upload just the skill.**
+
+1. Download [`pqc-ready-skill.zip`](https://github.com/tistaharahap/pqc-ready-skill/releases/latest/download/pqc-ready-skill.zip).
+2. Go to **Customize > Skills**, select **+ > Create skill > Upload a skill**,
+   and choose the zip.
+
+Skills need code execution turned on: **Settings > Capabilities** on Free,
+Pro and Max plans; on Team and Enterprise an Owner turns it on and may limit
+which plugins and skills members can add.
+
+After installing, start a new conversation or Cowork task. Ask something like
+"Make this nginx config PQC-ready" and Claude loads the skill by itself, or
+type `/` in the message box and pick **pqc-ready**. In chat the scanner runs in
+Claude's sandbox on files you upload; in Cowork it runs on the folders you
+give the task.
+
+Each release's `SHA256SUMS` lists checksums for both files.
 
 ### Claude Code
 
@@ -64,6 +107,10 @@ Or, inside a Claude Code session:
 /plugin marketplace add tistaharahap/pqc-ready-skill
 /plugin install pqc-ready@pqc-ready-skill
 ```
+
+If you already added the plugin in the desktop app with the same account, you
+do not need this: Claude Code picks it up as a synced plugin at the next
+session start (or after `/reload-plugins`).
 
 To pick up new versions later:
 
@@ -97,20 +144,6 @@ ln -s ~/codes/pqc-ready-skill/skills/pqc-ready ~/.claude/skills/pqc-ready
 
 `git pull` in the clone updates the skill.
 
-### Claude desktop app and claude.ai
-
-Clone the repository and build the bundles:
-
-```bash
-git clone https://github.com/tistaharahap/pqc-ready-skill.git
-cd pqc-ready-skill && ./package.sh
-```
-
-- `dist/pqc-ready.skill`: add it as a skill in Claude (where your plan and
-  organization allow custom skills). A skill saved to your account is
-  available across your Claude sessions.
-- `dist/pqc-ready.plugin`: the full plugin, for the desktop app.
-
 ### Working on the plugin locally
 
 From a clone, install straight from the working copy instead of GitHub:
@@ -119,6 +152,9 @@ From a clone, install straight from the working copy instead of GitHub:
 claude plugin marketplace add ./pqc-ready-skill
 claude plugin install pqc-ready@pqc-ready-skill
 ```
+
+To try a local change in the desktop app, run `./package.sh` and upload
+`dist/pqc-ready.plugin` as in option 2 above.
 
 ## Use
 
@@ -160,14 +196,39 @@ commands are in `references/stack-recipes.md`.
 CI example (GitHub Actions), scanning the repository the workflow runs in:
 
 ```yaml
-- uses: actions/checkout@v4
-- uses: actions/checkout@v4
+- uses: actions/checkout@v6
+- uses: actions/checkout@v6
   with:
     repository: tistaharahap/pqc-ready-skill
     path: .pqc-ready
 - name: PQC gate
   run: python3 .pqc-ready/skills/pqc-ready/scripts/pqc_scan.py . --exclude '.pqc-ready/*' --fail-on critical
 ```
+
+## Development
+
+Everything uses the Python standard library; there is nothing to install.
+
+```bash
+python3 -m unittest discover -s tests -t . -v   # scanner and packaging tests
+python3 tools/validate_plugin.py                 # manifest and SKILL.md checks
+./package.sh                                     # builds dist/ (needs zip)
+```
+
+CI runs the tests on Python 3.8 to 3.14 (plus macOS and Windows) and builds
+the bundles on every push and pull request; the built files are attached to
+each run as an artifact.
+
+To release, bump `version` in both `.claude-plugin/plugin.json` and
+`.claude-plugin/marketplace.json`, merge, then push a matching tag:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The release workflow checks the tag against the version, runs the tests, and
+publishes `pqc-ready.plugin`, `pqc-ready-skill.zip` and `SHA256SUMS` on a
+GitHub release. The download links above always point at the latest one.
 
 ## Keeping it current
 
@@ -186,6 +247,10 @@ current sources".
 This is engineering guidance, not a security assessment of your systems and
 not compliance advice. For regulated, safety-critical or high-value systems,
 have a qualified cryptographer review the result.
+
+## License
+
+[MIT](LICENSE). Copyright (c) 2026 Tista.
 
 ## Credits
 
