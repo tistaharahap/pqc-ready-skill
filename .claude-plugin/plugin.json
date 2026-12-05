@@ -6,5 +6,16 @@
     "name": "Tista"
   },
   "homepage": "https://pqc101.com/",
-  "keywords": ["post-quantum", "pqc", "cryptography", "security", "ml-kem", "ml-dsa", "crypto-agility", "cbom"]
+  "repository": "https://github.com/tistaharahap/pqc-ready-skill",
+  "license": "MIT",
+  "keywords": [
+    "post-quantum",
+    "pqc",
+    "cryptography",
+    "security",
+    "ml-kem",
+    "ml-dsa",
+    "crypto-agility",
+    "cbom"
+  ]
 }
