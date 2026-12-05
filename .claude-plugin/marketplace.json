@@ -1,0 +1,17 @@
+{
+  "name": "pqc-ready-skill",
+  "owner": {
+    "name": "Tista"
+  },
+  "metadata": {
+    "description": "Post-quantum cryptography readiness for Claude."
+  },
+  "plugins": [
+    {
+      "name": "pqc-ready",
+      "source": "./",
+      "description": "Post-quantum readiness as a default: algorithm choices, stack recipes, migration playbook and a crypto inventory scanner.",
+      "version": "0.1.0"
+    }
+  ]
+}

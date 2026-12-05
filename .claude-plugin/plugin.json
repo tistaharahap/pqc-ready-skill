@@ -1,0 +1,10 @@
+{
+  "name": "pqc-ready",
+  "version": "0.1.0",
+  "description": "Makes Claude treat post-quantum readiness as a default: hybrid key exchange, ML-KEM/ML-DSA/SLH-DSA choices, crypto-agility, migration planning, and a crypto inventory scanner.",
+  "author": {
+    "name": "Tista"
+  },
+  "homepage": "https://pqc101.com/",
+  "keywords": ["post-quantum", "pqc", "cryptography", "security", "ml-kem", "ml-dsa", "crypto-agility", "cbom"]
+}
