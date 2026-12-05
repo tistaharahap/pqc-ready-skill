@@ -12,6 +12,24 @@ standards detail, per-stack configuration and a code scanner.
 
 Facts were checked on 2026-12-05. See "Keeping it current" below.
 
+## Install in Claude Desktop
+
+The quickest way is to add this repository as a plugin marketplace:
+
+1. Open the Claude desktop app.
+2. Go to **Customize > Plugins**.
+3. Select **Add > Add marketplace**.
+4. Enter `tistaharahap/pqc-ready-skill` and confirm.
+5. Find **pqc-ready** in the list and select **Add**.
+6. Start a new conversation or Cowork task and ask something like
+   "Make this nginx config PQC-ready".
+
+Prefer a file? Download
+[`pqc-ready.plugin`](https://github.com/tistaharahap/pqc-ready-skill/releases/latest/download/pqc-ready.plugin)
+and use **Customize > Plugins > Add > Upload plugin**. The full guide, including
+the skill-only zip, updates and plan requirements, is in
+[Install](#install) below.
+
 ## What is in it
 
 ```
@@ -200,6 +218,7 @@ CI example (GitHub Actions), scanning the repository the workflow runs in:
 - uses: actions/checkout@v6
   with:
     repository: tistaharahap/pqc-ready-skill
+    ref: v0.1.0          # pin a release; bump when you upgrade
     path: .pqc-ready
 - name: PQC gate
   run: python3 .pqc-ready/skills/pqc-ready/scripts/pqc_scan.py . --exclude '.pqc-ready/*' --fail-on critical
@@ -220,10 +239,11 @@ the bundles on every push and pull request; the built files are attached to
 each run as an artifact.
 
 To release, bump `version` in both `.claude-plugin/plugin.json` and
-`.claude-plugin/marketplace.json`, merge, then push a matching tag:
+`.claude-plugin/marketplace.json` (for example to 0.1.1), merge, then push a
+matching tag:
 
 ```bash
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.1.1 && git push origin v0.1.1
 ```
 
 The release workflow checks the tag against the version, runs the tests, and
