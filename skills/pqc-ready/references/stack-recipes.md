@@ -1,6 +1,6 @@
 # Stack recipes: concrete settings and how to verify them
 
-Checked 2026-12-05. **Version numbers here are a starting point.** Library
+Checked 2026-12-05; curve and deadline guidance updated 2026-12-31. **Version numbers here are a starting point.** Library
 support is changing release by release. Before telling a user "your version
 supports this", run the verification command or check the project's release
 notes. Where an entry says "reported", it came from secondary sources and was
@@ -73,6 +73,12 @@ which is for experiments, not production.
 Explicit group lists that pin only classical curves are the most common reason
 a modern stack silently negotiates classical key exchange.
 
+The examples below keep `X25519` and P-256 only as fallbacks for old clients.
+Sessions that land on them have no post-quantum protection, and US agencies
+asked in December 2026 for such curves to be replaced quickly. Log the
+negotiated group, and drop these fallbacks once clients allow it. Where NIST
+rules bind, standalone P-256 must be gone after 2027.
+
 ```nginx
 # nginx (built against OpenSSL 3.5+)
 ssl_protocols TLSv1.2 TLSv1.3;
@@ -108,8 +114,9 @@ MinProtocol = TLSv1.2
   library (BoringSSL, Go's `crypto/tls`). Go-based proxies built with Go 1.24+
   offer the hybrid by default. Check that no config pins curves.
 - **Higher-assurance or CNSA-style**: use `SecP384r1MLKEM1024`.
-- **FIPS-constrained**: prefer `SecP256r1MLKEM768` or `SecP384r1MLKEM1024` if
-  X25519 is not allowed in the environment.
+- **FIPS-constrained**: prefer `SecP384r1MLKEM1024` if X25519 is not allowed in
+  the environment. `SecP256r1MLKEM768` relies on a curve NIST disallows for
+  standalone use after 2027; confirm its validation status before choosing it.
 - **Operational risk**: the hybrid ClientHello is larger than one typical
   packet. A small number of old middleboxes, DPI devices and load balancers
   mishandle that. Roll out behind a flag, watch handshake failure rates, keep
@@ -214,8 +221,9 @@ KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256
 
 - Other SSH implementations (Go `x/crypto/ssh`, libssh, Paramiko, Dropbear,
   JSch/MINA, appliance firmware, Git hosting) vary. Test each with `ssh -v`.
-- Host keys and user keys are signatures and are still classical. That is
-  acceptable for now (not retroactive). Post-quantum SSH key types are
+- Host keys and user keys are signatures and are still classical. Key
+  exchange comes first, but Ed25519 and P-256 keys are on NIST's 2027 disallow
+  list, so inventory them now. Remove any `ssh-dss` keys immediately. Post-quantum SSH key types are
   emerging; check `ssh -Q key` on current releases.
 
 ## 5. VPNs and tunnels
@@ -228,6 +236,9 @@ KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256
 - **IPsec/IKEv2**: RFC 9370 (multiple key exchanges) allows adding ML-KEM
   alongside ECDH; RFC 8784 (post-quantum preshared keys) is the older
   mitigation. strongSwan 6.x supports ML-KEM. Appliance support varies.
+- **IKE groups 22, 23 and 24** (strongSwan `modp1024s160`, `modp2048s224`,
+  `modp2048s256`): remove immediately. US agencies named them among the most
+  vulnerable, and NIST disallows this parameter type.
 - **OpenVPN**: data channel is symmetric; the control channel is TLS, so it
   follows the linked OpenSSL and its `tls-groups` setting.
 - **Tailscale, Cloudflare WARP, ZeroTier, commercial SASE**: vendor-specific.
@@ -236,8 +247,9 @@ KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256
 ## 6. Tokens: JWT, JWS, JWE
 
 - **Signed tokens (RS256, PS256, ES256, EdDSA)** are quantum-vulnerable
-  signatures. Short-lived tokens are low urgency because forgery is not
-  retroactive. Make them agile now:
+  signatures. Forgery is not retroactive, so short-lived tokens come after key
+  exchange, but `ES256` and Ed25519 are disallowed by NIST after 2027. For a
+  new classical-only consumer prefer `ES384`. Make tokens agile now:
   - Validate `alg` against an allow-list from configuration; never trust the
     header alone; never accept `none`.
   - Use `kid` and a JWKS endpoint so keys and algorithms can rotate without a
@@ -291,7 +303,7 @@ openssl x509 -in ca.crt -noout -text | grep 'Signature Algorithm'
 ```
 
 - Roots and intermediates live for 10 to 25 years. A root created today with
-  RSA or ECDSA will outlive the 2035 disallowance date. Plan the replacement
+  RSA or ECDSA will outlive NIST's planned 2032 cut-off (2027 for P-256). Plan the replacement
   hierarchy now, and prefer a hash-based signature for the root.
 - Check every place certificates are parsed: old parsers reject unknown OIDs
   and large fields.

@@ -1,6 +1,6 @@
 # Algorithms: what breaks, what replaces it, how big it is
 
-Checked 2026-12-05. Sizes are from the FIPS documents and are stable. Status
+Checked 2026-12-05; classical status rechecked 2026-12-31. Sizes are from the FIPS documents and are stable. Status
 lines (draft, final) are not; confirm at https://csrc.nist.gov/projects/post-quantum-cryptography.
 
 ## Contents
@@ -26,6 +26,18 @@ lines (draft, final) are not; confirm at https://csrc.nist.gov/projects/post-qua
 | AES-256, ChaCha20 | Encryption | Grover | Fine. |
 | SHA-256, SHA-384, SHA-512, SHA-3 | Hashing, HMAC, KDF | Grover | Fine. |
 | MD5, SHA-1, 3DES, RC4 | Legacy | n/a | Already broken or deprecated classically. Fix anyway. |
+
+**The classical picture changed on 30 December 2026.** US agencies said new
+mathematical discoveries put some of these at risk without a quantum computer.
+No attack details or costs were published.
+
+| Priority | Algorithms | NIST status |
+|---|---|---|
+| Replace immediately | DSA; DH groups 22, 23, 24; pairing curves (BN254, BLS12-381) | DSA signing and FIPS 186-type DH disallowed. Pairings were not found in the NIST schedule. |
+| Replace quickly | P-256, Ed25519; by the wording also X25519 and secp256k1 | P-256 and Ed25519 deprecated now, disallowed after 2027 |
+| Replace on schedule | RSA-2048 and up, P-384, P-521, Ed448, safe-prime DH | Deprecated after 2028, disallowed after 2032 (planned) |
+
+See `standards-and-deadlines.md` for sources and caveats.
 
 Two consequences drive every recommendation:
 
@@ -112,13 +124,17 @@ ML-DSA-65 roughly 20 KB.
 
 **Key establishment**
 
-- Default: hybrid X25519 + ML-KEM-768.
+- Default: hybrid X25519 + ML-KEM-768. This still holds after the December
+  2026 statement: ML-KEM carries the security if X25519 is weakened, and NIST
+  allows a retiring classical scheme inside an approved hybrid.
 - Long-lived secrets, or a high-assurance posture: hybrid with ML-KEM-1024
   (for example `SecP384r1MLKEM1024` in TLS).
 - Bound by CNSA 2.0: ML-KEM-1024.
 - Bound by FIPS 140: a hybrid is acceptable when at least one component is an
   approved scheme and the secrets are combined with an approved method; if the
-  environment forbids X25519, use the P-256 or P-384 hybrid groups instead.
+  environment forbids X25519, use `SecP384r1MLKEM1024`. Avoid starting new
+  work on `SecP256r1MLKEM768`: P-256 is disallowed after 2027 and its place as
+  the first input may complicate validation.
 - Constrained device that cannot afford 768: say what is being traded away
   before choosing 512, and never for long-lived secrets.
 
@@ -135,6 +151,8 @@ ML-DSA-65 roughly 20 KB.
 - Size-critical (on-chain, tiny devices): FN-DSA is the compact option once
   FIPS 206 is final. It needs floating-point care and constant-time
   implementations; do not treat it as a drop-in.
+- Classical signature unavoidable (peer or ecosystem limits): prefer ECDSA
+  P-384 over P-256 or Ed25519, and record the replacement date.
 - During transition, public ecosystems largely keep classical signatures in
   certificates because public CAs and clients must move together. Plan and
   test; switch internal PKI first.
@@ -191,5 +209,6 @@ anchors, a planned path to HQC, and crypto-agility everywhere.
   authenticate by itself, and is not what the standards or mandates ask for.
 - **"Quantum encryption", "quantum-proof", "military-grade quantum-safe"**
   without a named algorithm and parameter set: treat as marketing.
-- **Bigger RSA or bigger curves**: no help against Shor.
+- **Bigger RSA or bigger curves**: no help against Shor. P-384 is treated
+  better than P-256 in the December 2026 guidance, but only as a stopgap.
 - **Quantum random number generators**: fine, but unrelated to this problem.

@@ -10,7 +10,8 @@ It is modelled on the public guide
 Cintas, rewritten as working instructions for Claude and extended with
 standards detail, per-stack configuration and a code scanner.
 
-Facts were checked on 2026-12-05. See "Keeping it current" below.
+Deadlines and algorithm status were checked on 2026-12-31, library versions on
+2026-12-05. See "Keeping it current" below.
 
 ## Install in Claude Desktop
 
@@ -43,7 +44,7 @@ pqc-ready-skill/
 │   │   ├── algorithms.md              what breaks, replacements, sizes, how to choose
 │   │   ├── stack-recipes.md           OpenSSL, nginx, Go, Java, Node, Python, Rust, SSH, VPN, JWT...
 │   │   ├── migration-playbook.md      inventory format, prioritization, phased plan, agility, vendor questions
-│   │   ├── standards-and-deadlines.md NIST IR 8547, CNSA 2.0, recent events, how to read "X is broken" news
+│   │   ├── standards-and-deadlines.md NIST schedule, CNSA 2.0, recent events, how to read "X is broken" news
 │   │   ├── bitcoin-and-blockchain.md  exposure and proposals
 │   │   └── glossary.md                plain-language terms
 │   └── scripts/pqc_scan.py    crypto inventory scanner (Python 3.8+, no dependencies)
@@ -60,6 +61,8 @@ pqc-ready-skill/
 - Uses hybrid key exchange (X25519 + ML-KEM-768) instead of classical-only.
 - Chooses ML-DSA or hash-based signatures deliberately, and says when a
   classical signature is being kept for compatibility.
+- Flags DSA, DH groups 22 to 24 and pairings for immediate replacement, and
+  steers new keys away from P-256 and Ed25519.
 - Insists on TLS 1.3, AES-256 and no hand-rolled crypto.
 - Designs for crypto-agility: algorithms from configuration, versioned
   ciphertexts and signatures, no fixed-size key or signature fields.
