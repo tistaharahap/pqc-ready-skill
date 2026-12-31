@@ -1,6 +1,6 @@
 ---
 name: pqc-ready
-description: Makes any work that touches cryptography post-quantum ready. Use whenever writing, reviewing or designing code, configs or architecture involving TLS, SSH, VPNs, certificates/PKI, JWTs or tokens, key exchange, public-key encryption, digital signatures, code or firmware signing, key management/HSM/KMS, or blockchain keys, even if the user never mentions quantum. Also use for anything about PQC, post-quantum, quantum-safe, harvest-now-decrypt-later, ML-KEM, ML-DSA, SLH-DSA, Kyber, Dilithium, hybrid key exchange, crypto-agility, CBOM or crypto inventory, NIST IR 8547, CNSA 2.0, or a PQC migration plan or audit.
+description: Makes any work that touches cryptography post-quantum ready. Use whenever writing, reviewing or designing code, configs or architecture involving TLS, SSH, VPNs, certificates/PKI, JWTs or tokens, key exchange, public-key encryption, digital signatures, code or firmware signing, key management/HSM/KMS, or blockchain keys, even if the user never mentions quantum. Also use for anything about PQC, post-quantum, quantum-safe, harvest-now-decrypt-later, ML-KEM, ML-DSA, SLH-DSA, Kyber, Dilithium, hybrid key exchange, crypto-agility, CBOM or crypto inventory, NIST transition deadlines, P-256 or Ed25519 deprecation, CNSA 2.0, or a PQC migration plan or audit.
 ---
 
 # PQC Ready
@@ -9,7 +9,8 @@ Treat post-quantum readiness as a default engineering requirement, the same way
 "use TLS" or "hash passwords" is a default. Apply it whenever cryptography is in
 scope, whether or not the user asks about quantum computers.
 
-Facts in this skill were checked on **2026-12-05**. Standards, deadlines and
+Deadlines and algorithm status were checked on **2026-12-31**; library
+versions on 2026-12-05. Standards, deadlines and
 library support move quickly. Before stating a version number, a deadline or
 "X supports Y", confirm it (see "Keep it current" below).
 
@@ -23,9 +24,22 @@ library support move quickly. Before stating a version number, a deadline or
   the machine exists but that day minus the secrecy lifetime of the data.
 - Symmetric crypto and hashes are only dented (Grover gives a square-root
   speedup at best). AES-256 and SHA-256/384/512 need no replacement.
-- NIST published replacement standards in August 2024 and, in October 2026,
-  a final schedule: quantum-vulnerable public-key algorithms are deprecated
-  after 2030 and disallowed after 2035. See `references/standards-and-deadlines.md`.
+- Part of the risk is no longer only quantum. On 30 December 2026 US agencies
+  (ODNI, ONCD, NSA, CISA, NIST) said new mathematical discoveries put some
+  classical public-key cryptography at risk. They published no attack and no
+  cost figures. Do not say these algorithms are "broken today"; do say that
+  the agencies want them replaced without waiting for a quantum computer.
+- NIST published replacement standards in August 2024 and moved its deadlines
+  up on 30 December 2026. These dates replace the 2030/2035 dates in IR 8547:
+
+| When | NIST status |
+|---|---|
+| Now | Elliptic curves under 384 bits (P-256, Ed25519) deprecated. Finite-field DH with FIPS 186-type parameters disallowed. |
+| After 2027 | Those curves disallowed, except verifying existing signatures and recomputing keys for already protected data. |
+| After 2028 | RSA, P-384 and larger curves, and safe-prime DH deprecated. |
+| After 2032 | Quantum-vulnerable public-key algorithms generally disallowed (planned). |
+
+Details and sources: `references/standards-and-deadlines.md`.
 
 ## The rules to apply by default
 
@@ -38,18 +52,22 @@ Follow these whenever you write, change or review something cryptographic.
    (`X25519MLKEM768` in TLS 1.3, `mlkem768x25519-sha256` in SSH).
 2. **Hybrid, not PQ-only and not classical-only.** A hybrid stays safe if
    either half holds. Keep the classical half until guidance says otherwise.
+   NIST's timeline still allows a disallowed classical scheme as one input to
+   an approved hybrid when another input is an approved scheme such as ML-KEM,
+   so the X25519 + ML-KEM-768 default stands.
    Exception: profiles that mandate specific choices (for example CNSA 2.0
    requires ML-KEM-1024 and ML-DSA-87); follow the profile the user is bound by.
 3. **Parameter sets.** ML-KEM-768 is the floor for new systems and NIST's
    stated default. Use ML-KEM-1024 for long-lived secrets or when a profile
    requires it. Avoid ML-KEM-512 for data with a long secrecy lifetime.
-4. **Signatures: plan, test, then switch.** Forged signatures are not
-   retroactive, so signatures are less urgent than key exchange, with one
-   exception: **long-lived signatures and trust anchors** (firmware, boot
-   chains, root CAs, code signing for devices that cannot be updated). For
-   those, prefer hash-based signatures (SLH-DSA, or LMS/XMSS with rigorous
-   state management), alone or alongside ML-DSA. For general use, ML-DSA-65
-   is the sensible default; ML-DSA-44 where size is critical.
+4. **Signatures: start switching.** Forged signatures are not retroactive,
+   so key exchange still comes first, but P-256 and Ed25519 signing is
+   disallowed by NIST after 2027. **Long-lived signatures and trust anchors**
+   (firmware, boot chains, root CAs, code signing for devices that cannot be
+   updated) are the most urgent. For those, prefer hash-based signatures
+   (SLH-DSA, or LMS/XMSS with rigorous state management), alone or alongside
+   ML-DSA. For general use, ML-DSA-65 is the sensible default; ML-DSA-44 where
+   size is critical.
 5. **Symmetric and hash.** Use AES-256 (GCM or equivalent AEAD) and
    SHA-384 or SHA-256 for new work. AES-128 remains acceptable under NIST
    guidance but is not allowed under CNSA 2.0; prefer 256-bit keys for
@@ -72,13 +90,21 @@ Follow these whenever you write, change or review something cryptographic.
 9. **Name the algorithm.** Do not describe anything as "quantum-safe",
    "quantum-proof" or "PQC-ready" without stating which standardized
    algorithm and parameter set it uses. Apply the same test to vendor claims.
-10. **Do not wait and do not panic.** Do not postpone migration for a "more
-    final" standard. Do not rip out classical crypto. Do not recommend QKD
+10. **Do not create new keys on the retiring list.**
+    - Never use DSA, DH groups 22, 23 or 24, or pairing-based schemes
+      (BN254, BLS12-381) in new designs. Where they exist, replace or isolate
+      them immediately.
+    - Avoid new standalone P-256, Ed25519, X25519 or secp256k1 keys. If a
+      classical signature is unavoidable, prefer P-384 (`ES384`) and plan its
+      replacement too. Moving to P-384 is a stopgap, not a migration.
+11. **Do not wait and do not panic.** Do not postpone migration for a "more
+    final" standard. Do not rip the classical half out of hybrids. Do not recommend QKD
     as a substitute for PQC; they are different things.
 
 When compatibility forces a classical-only choice (a peer that only speaks
 RSA, a JWT consumer that only accepts ES256), do it, but say so explicitly,
-keep it behind the agility seam, and note what would have to change later.
+keep it behind the agility seam, and note what would have to change and by
+which date.
 Do not silently ship it and do not refuse the task.
 
 ## Pick the mode
@@ -97,13 +123,18 @@ Do not silently ship it and do not refuse the task.
 Use Mosca's inequality. Let **x** = years the data must stay secret,
 **y** = years the migration will take, **z** = years until a
 cryptographically relevant quantum computer exists. If **x + y > z**, the data
-is already exposed. Nobody knows z, so rank by x and y:
+is already exposed. Nobody knows z, so rank by x and y.
+
+Before that ranking, handle the **immediate tier** from the 30 December 2026
+statement: DSA, DH groups 22 to 24, and pairing-based cryptography. Its risk
+does not depend on z. Then:
 
 1. **Key establishment protecting long-lived secrets** (anything recorded on
    the wire today: TLS, VPN, SSH, messaging, backups encrypted to a public key).
 2. **Long-lived signatures and roots of trust** (firmware, boot, root CAs).
 3. **Remaining key establishment.**
 4. **Everything else that signs** (TLS certificates, JWTs, API request signing).
+   Within this group, curves under 384 bits go before RSA and P-384.
 5. **Symmetric and hash hygiene.**
 
 Ask (or infer and state) the secrecy lifetime of the data when it changes the
@@ -156,9 +187,9 @@ codes and on-chain data. Recommend testing in staging with real traffic.
 
 ## Keep it current
 
-This field changed materially in the eight weeks before this skill was
-written (final NIST schedule, a new theoretical lattice result, an NSA
-advisory). Therefore:
+This field changed materially in late 2026: a final NIST schedule in October
+was superseded in December, alongside a theoretical lattice result and two
+government statements. Therefore:
 
 - **Verify before asserting.** For "does library X version Y support Z",
   check the installed version and query it directly (commands in
@@ -179,6 +210,8 @@ advisory). Therefore:
   review by a qualified cryptographer or the relevant authority.
 - Nobody knows when a cryptographically relevant quantum computer will
   exist. Do not give a date as fact.
+- The agencies have not said how much weaker the named classical algorithms
+  are. Say that plainly instead of guessing a number.
 - Lattice-based schemes carry more uncertainty than they did before
   November 2026. Present the measured position: still the right default,
   deployed as hybrids, with agility and a non-lattice fallback planned.

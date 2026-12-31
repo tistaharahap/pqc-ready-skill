@@ -9,8 +9,9 @@ non-specialists. Keep explanations this simple unless the user asks for depth.
 | Public-key (asymmetric) cryptography | A key pair: a public key anyone may use, and a private key only the owner has. Used to agree on secrets and to sign. This is the part quantum computers break. |
 | Trapdoor (one-way) function | Maths that is easy in one direction and infeasible to reverse without a secret. Multiplying two large primes is easy; factoring the product is not. |
 | RSA | Public-key system from 1977 that relies on factoring being hard. Broken by Shor's algorithm. |
-| ECC | Elliptic-curve cryptography: the smaller, faster successor to RSA (ECDH, ECDSA, Ed25519, X25519). Also broken by Shor's algorithm. |
+| ECC | Elliptic-curve cryptography: the smaller, faster successor to RSA (ECDH, ECDSA, Ed25519, X25519). Also broken by Shor's algorithm. Since December 2026 US agencies also want curves other than P-384 and P-521 replaced quickly because of new classical mathematics. |
 | Diffie-Hellman | A way for two parties to agree on a secret over a public channel. The classical versions are broken by Shor's algorithm. |
+| Pairing-based cryptography | Elliptic-curve schemes with an extra operation that links two curve points, used in BLS signatures and many zero-knowledge proofs. US agencies asked for immediate mitigation in December 2026. |
 | Hash function | Turns any data into a short fixed-size fingerprint that cannot be reversed. SHA-256 is an example. Largely unaffected by quantum computers. |
 | Digital signature | Proof that a message came from the holder of a private key and was not changed. |
 | KEM | Key encapsulation mechanism. The modern way to establish a shared secret: one side "encapsulates" a secret to the other's public key. ML-KEM is one. |
@@ -38,7 +39,9 @@ non-specialists. Keep explanations this simple unless the user asks for depth.
 | CBOM | Cryptographic bill of materials: an inventory of where and how a system uses cryptography. |
 | Galactic algorithm | An algorithm that is faster in theory but only for inputs so enormous it will never be run. |
 | FIPS | US federal standards published by NIST. FIPS 203, 204 and 205 define the post-quantum algorithms. FIPS 140 is the validation scheme for crypto modules. |
-| NIST IR 8547 | NIST's transition schedule: quantum-vulnerable public-key crypto deprecated after 2030, disallowed after 2035. |
+| Deprecated / disallowed | NIST's terms. Deprecated: still usable, at a risk you must assess. Disallowed: not permitted for that purpose. |
+| NIST transition timelines | NIST's current schedule (30 December 2026): curves under 384 bits disallowed after 2027, RSA and P-384 deprecated after 2028, quantum-vulnerable public-key crypto generally disallowed after 2032 as planned. |
+| NIST IR 8547 | NIST's October 2026 transition report. Its 2030 and 2035 dates are superseded by the timelines above. |
 | CNSA 2.0 | The NSA's algorithm suite for US national security systems. Stricter than the NIST defaults. |
 | NIST security category | A 1 to 5 scale. Category 1 is about as hard to break as AES-128, 3 as AES-192, 5 as AES-256. |
 

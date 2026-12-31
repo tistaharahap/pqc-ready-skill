@@ -1,6 +1,6 @@
 # Bitcoin and other blockchains
 
-Snapshot 2026-12-05. Give facts and engineering options. Do not give
+Snapshot 2026-12-05; curve status updated 2026-12-31. Give facts and engineering options. Do not give
 investment advice or predict prices. Proposal status changes; check it.
 
 ## Why blockchains are a special case
@@ -18,6 +18,27 @@ investment advice or predict prices. Proposal status changes; check it.
 - Upgrading requires network-wide consensus, and every holder has to move
   their own coins. Migration time (the "y" in Mosca's inequality) is long.
 
+## What the 30 December 2026 statement changes
+
+US agencies named classical algorithms to replace because of new mathematical
+results, not only because of quantum computers. For blockchains:
+
+- **Pairings (BN254, BLS12-381)** are in the "mitigate immediately" tier. This
+  covers BLS validator signatures, KZG commitments and Groth16 proofs. The
+  Ethereum Foundation said on 6 December that BN254 should be treated as
+  insecure, including against classical attackers, and that ETH and tokens in
+  ordinary wallets are not affected by that. BLS12-381 has more margin than
+  BN254 but is in the same tier.
+- **Ed25519** is named in the "transition quickly" tier.
+- **secp256k1** is not named. It is a prime-field curve other than P-384 or
+  P-521, so the wording covers it. Say that this is an inference.
+- No attack, cost or number of lost bits was published. Do not tell users that
+  Bitcoin or Ethereum keys can be broken today, and do not tell them the
+  statement is irrelevant either.
+
+The practical advice below is the same, with more reason to act on it: keep
+public keys off chain at rest and keep the ability to move.
+
 ## Bitcoin exposure
 
 A coin is at risk when its public key is visible on chain. That happens in
@@ -34,8 +55,8 @@ One 2026 estimate (Glassnode) put coins with an exposed public key at about
 
 Coins in hashed address types that have never been spent from reveal only a
 hash of the key. They become exposed briefly when spent (the key is revealed
-in the mempool before confirmation), which matters only against a fast
-quantum attacker.
+in the mempool before confirmation), which matters only against an attacker
+who can recover a key within that window.
 
 ## Proposals under discussion
 
@@ -80,11 +101,15 @@ For builders (exchanges, custodians, wallets, protocols):
 - For new chains or L2s, account abstraction or script-level signature
   flexibility makes a later switch far easier than a hard-coded scheme.
 - Zero-knowledge systems built on pairings (Groth16, KZG commitments) are
-  also quantum-vulnerable; hash-based proof systems (STARK-style) are not.
+  quantum-vulnerable and now in the "mitigate immediately" tier. Map where
+  they guard funds, add defence in depth, and plan a move to hash-based proof
+  systems (STARK-style). Do not start new designs on BN254.
 - Model larger transaction sizes in fee, storage and bandwidth planning.
 
 ## Sources
 
 - https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki
 - https://research.glassnode.com/measuring-bitcoins-quantum-exposed-supply/
+- https://blog.ethereum.org/2026/12/06/bn254-security-warning
+- US government statement and NIST schedule: see `standards-and-deadlines.md`
 - https://pqc101.com/#bitcoin

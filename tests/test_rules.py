@@ -17,6 +17,9 @@ class RuleDetectionTest(unittest.TestCase):
         ("KEX-GROUP-PIN", "ssl_ecdh_curve X25519:prime256v1;"),
         ("KEX-GROUP-PIN", "KexAlgorithms curve25519-sha256"),
         ("KEX-GROUP-PIN", "Groups = X25519:P-256"),
+        ("DH-WEAK-GROUP", "ike=aes256-sha256-modp2048s256"),
+        ("DH-WEAK-GROUP", "set pfs group24"),
+        ("DH-WEAK-GROUP", "dh-group 22"),
         ("PQ-DRAFT", "groups: x25519_kyber768"),
         ("PQ-PRESENT", "alg = 'ML-KEM-768'"),
         ("PQ-PRESENT", "signer = MLDSA65()"),
@@ -37,8 +40,11 @@ class RuleDetectionTest(unittest.TestCase):
         ("ECDSA", "token = jwt.encode(p, k, algorithm='ES256')"),
         ("ECDSA", "ecdsa-sha2-nistp256 AAAA"),
         ("EDDSA", "ssh-keygen -t ed25519"),
-        ("EC-KEY", "curve = elliptic.P256()"),
-        ("EC-KEY", "wallet uses secp256k1"),
+        ("EC-SMALL", "curve = elliptic.P256()"),
+        ("EC-SMALL", "wallet uses secp256k1"),
+        ("EC-SMALL", "ec.generate_private_key(ec.SECP256R1())"),
+        ("EC-KEY", "curve = elliptic.P384()"),
+        ("EC-KEY", "ec.generate_private_key(ec.SECP384R1())"),
         ("DSA", 'KeyPairGenerator.getInstance("DSA")'),
         ("PAIRING", "from py_ecc import bls12_381"),
         ("WEAK-HASH", "digest = hashlib.md5(data).hexdigest()"),
@@ -81,6 +87,37 @@ class RuleDetectionTest(unittest.TestCase):
                 self.assertEqual(rules_for(line), [])
 
 
+class December2026PriorityTest(unittest.TestCase):
+    """Severities follow the US government statement of 30 December 2026."""
+
+    def severities(self, line):
+        findings, _ = pqc_scan.scan_text("a.conf", line, "config")
+        return {f["rule"]: f["severity"] for f in findings}
+
+    def test_immediate_tier_is_critical(self):
+        for line in ["HostKeyAlgorithms ssh-dss", "curve: bn254",
+                     "curve: bls12-381", "esp=aes256-modp1024s160"]:
+            with self.subTest(line=line):
+                self.assertIn("critical", self.severities(line).values())
+
+    def test_small_and_large_curves_are_told_apart(self):
+        self.assertEqual(self.severities("curve: secp256r1"), {"EC-SMALL": "high"})
+        self.assertEqual(self.severities("curve: secp384r1"), {"EC-KEY": "high"})
+
+    def test_safe_prime_groups_are_not_called_weak(self):
+        for line in ["dh-group 14", "ike=aes256-sha256-modp2048", "set pfs group20",
+                     "dh-group 2", "dh-group 220"]:
+            with self.subTest(line=line):
+                self.assertNotIn("DH-WEAK-GROUP", self.severities(line))
+
+    def test_verdict_names_the_immediate_algorithms(self):
+        findings, _ = pqc_scan.scan_text("a.conf", "HostKeyAlgorithms ssh-dss", "config")
+        verdict = pqc_scan.summarize(findings)["verdict"]
+        self.assertIn("NOT READY", verdict)
+        self.assertIn("DSA", verdict)
+        self.assertNotIn("key establishment", verdict)
+
+
 class HybridSuppressionTest(unittest.TestCase):
     def test_group_list_with_hybrid_first_is_not_critical(self):
         rules = rules_for("ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;",
@@ -88,6 +125,7 @@ class HybridSuppressionTest(unittest.TestCase):
         self.assertNotIn("KEX-GROUP-PIN", rules)
         self.assertNotIn("KEX-CLASSICAL", rules)
         self.assertNotIn("EC-KEY", rules)
+        self.assertNotIn("EC-SMALL", rules)
         self.assertIn("PQ-PRESENT", rules)
 
     def test_ssh_kex_with_mlkem_is_not_critical(self):

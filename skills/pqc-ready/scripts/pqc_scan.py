@@ -30,13 +30,13 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 SEVERITIES = ["critical", "high", "medium", "low", "info"]
 SEV_RANK = {s: i for i, s in enumerate(SEVERITIES)}
 
 SEV_TITLES = {
-    "critical": "Critical: classical-only key establishment (harvest now, decrypt later)",
+    "critical": "Critical: classical-only key establishment, and algorithms to replace immediately",
     "high": "High: quantum-vulnerable signatures, identity keys and protocol limits",
     "medium": "Medium: legacy or pre-standard cryptography",
     "low": "Low: hardening and crypto-agility",
@@ -111,6 +111,9 @@ FIX_KEX = ("Use a hybrid: X25519MLKEM768 in TLS 1.3, mlkem768x25519-sha256 in "
 FIX_SIG = ("Plan migration to ML-DSA-65 (general) or SLH-DSA / LMS / XMSS "
            "(firmware, roots). Urgent only if the signature or key is trusted "
            "for many years. Make the algorithm configurable now.")
+FIX_SIG_SMALL = ("Move to ML-DSA-65 (general) or SLH-DSA / LMS / XMSS (firmware, "
+                 "roots). If a peer only accepts classical signatures, P-384 is a "
+                 "stopgap. Make the algorithm configurable now.")
 
 RULES = [
     Rule(
@@ -145,6 +148,18 @@ RULES = [
         "X25519MLKEM768 (TLS) / mlkem768x25519-sha256 (SSH), keeping classical fallbacks.",
         suppress=re.compile(HYBRID.pattern + r"|(?i:KexAlgorithms\s+[-+^])"),
         window=8, exclusive=True,
+    ),
+    Rule(
+        "DH-WEAK-GROUP", "critical", "key-establishment",
+        "Diffie-Hellman groups 22, 23, 24 / FIPS 186-type parameters",
+        r"(?i:\bmodp(?:1024s160|2048s224|2048s256)\b"
+        r"|\bdh_(?:1024_160|2048_224|2048_256)\b"
+        r"|\b(?:dh|pfs|ike)[-_ ]?group\W{0,3}2[234]\b|-dsaparam\b)",
+        "US agencies named these groups among the most vulnerable on 30 December "
+        "2026 and asked for immediate mitigation. NIST disallows this parameter type.",
+        "Remove the group now. Use a hybrid with ML-KEM (RFC 9370 for IKEv2); "
+        "a safe-prime group (14 or higher) or P-384 is only a stopgap.",
+        exclusive=True,
     ),
     Rule(
         "PQ-DRAFT", "medium", "key-establishment", "Pre-standard Kyber hybrid (draft)",
@@ -220,7 +235,8 @@ RULES = [
         r"|RSA\.Create\(|RSAKeyGenParameterSpec|\bmodulusLength\b"
         r"|\brsa:(?:2048|3072|4096)\b|RSA_generate_key|EVP_PKEY_RSA\b"
         r"|key[-_ ]?type\W+rsa\b)",
-        "RSA at any key size is broken by Shor's algorithm; larger keys do not help.",
+        "RSA at any key size is broken by Shor's algorithm; larger keys do not help. "
+        "NIST deprecates it after 2028 and plans to disallow it after 2032.",
         "Identify whether this key encrypts (urgent) or signs (plan), then "
         "replace per that use. Avoid creating new long-lived RSA keys.",
     ),
@@ -228,43 +244,60 @@ RULES = [
         "ECDSA", "high", "signature", "ECDSA signatures",
         r"(?i:\becdsa\b|ecdsa[-_]sha2|ecdsa-with-|sha\d+withecdsa)"
         r"|\bES(?:256K?|384|512)\b",
-        "ECDSA is forgeable with a quantum computer.",
-        FIX_SIG,
+        "ECDSA is forgeable with a quantum computer. NIST disallows signing on "
+        "curves under 384 bits (P-256, ES256) after 2027 and deprecates P-384 "
+        "and larger after 2028.",
+        FIX_SIG_SMALL,
     ),
     Rule(
         "EDDSA", "high", "signature", "EdDSA signatures (Ed25519 / Ed448)",
         r"(?i:\bed25519\b|\bed448\b|\beddsa\b|\bssh-ed25519\b)",
-        "EdDSA is forgeable with a quantum computer. NIST deprecates it after "
-        "2030 along with RSA and ECDSA.",
-        FIX_SIG,
+        "EdDSA is forgeable with a quantum computer. NIST deprecates Ed25519 now "
+        "and disallows signing with it after 2027; Ed448 is deprecated after 2028.",
+        FIX_SIG_SMALL,
+    ),
+    Rule(
+        "EC-SMALL", "high", "public-key", "Elliptic curves under 384 bits",
+        r"(?i:\bsecp(?:224|256)[rk]1\b|\bprime256v1\b|\bP-(?:224|256)\b"
+        r"|\bnistp(?:224|256)\b|elliptic\.P(?:224|256)\b"
+        r"|ec\.SECP(?:224|256)[RK]1\b|\bbrainpoolP(?:224|256|320)[rt]1\b)",
+        "US agencies asked on 30 December 2026 for prime-field curves other than "
+        "P-384 and P-521 to be replaced quickly, for reasons that do not depend on "
+        "a quantum computer. NIST disallows curves under 384 bits after 2027.",
+        "Key agreement: move to a hybrid with ML-KEM-768 (urgent). Signatures: "
+        "move to ML-DSA-65; P-384 is only a stopgap. Do not create new keys here.",
+        suppress=HYBRID,
     ),
     Rule(
         "EC-KEY", "high", "public-key", "Elliptic-curve keys / named curves",
-        r"(?i:\bsecp(?:256|384|521)r1\b|\bsecp256k1\b|\bprime256v1\b"
-        r"|\bP-(?:256|384|521)\b|\bnistp(?:256|384|521)\b"
-        r"|elliptic\.P(?:256|384|521)|ec\.SECP\d+"
+        r"(?i:\bsecp(?:384|521)r1\b|\bP-(?:384|521)\b|\bnistp(?:384|521)\b"
+        r"|elliptic\.P(?:384|521)\b|ec\.SECP(?:384|521)R1\b"
         r"|generateKeyPair(?:Sync)?\(\s*['\"]ec['\"]|getInstance\(\s*\"EC\""
         r"|BEGIN EC PRIVATE KEY|openssl\s+ecparam|EVP_PKEY_EC\b|ECDsa\.Create"
-        r"|\bnamedCurve\b|\bbrainpoolP\d+)",
-        "All elliptic-curve schemes are broken by Shor's algorithm, whatever the curve.",
+        r"|\bnamedCurve\b|\bbrainpoolP(?:384|512)[rt]1\b)",
+        "All elliptic-curve schemes are broken by Shor's algorithm, whatever the "
+        "curve. NIST deprecates P-384 and larger after 2028.",
         "Identify whether the key is used for key agreement (urgent) or "
         "signatures (plan) and replace per that use.",
         suppress=HYBRID,
     ),
     Rule(
-        "DSA", "high", "signature", "DSA",
+        "DSA", "critical", "signature", "DSA",
         r"(?<![A-Za-z_\-])DSA(?![A-Za-z_\-])|\bssh-dss\b"
         r"|(?i:dsa\.generate|getInstance\(\s*\"DSA\")",
-        "DSA is quantum-vulnerable and already deprecated classically.",
-        FIX_SIG,
+        "US agencies named DSA among the most vulnerable algorithms on 30 December "
+        "2026 and asked for immediate mitigation. NIST disallows DSA signing.",
+        "Stop signing with DSA and remove DSA keys now. Use ML-DSA-65; keep DSA "
+        "only to verify old signatures where unavoidable.",
     ),
     Rule(
-        "PAIRING", "high", "signature", "Pairing-based crypto (BLS / BN curves)",
+        "PAIRING", "critical", "signature", "Pairing-based crypto (BLS / BN curves)",
         r"(?i:\bbls12[-_]?381\b|\bbn254\b|\balt_bn128\b|\bbls[-_]?signatures?\b)",
-        "Pairing curves are elliptic curves and fall to Shor's algorithm "
-        "(BLS signatures, KZG commitments, Groth16 proofs).",
-        "Track the ecosystem's post-quantum plan; prefer hash-based "
-        "constructions for new designs.",
+        "US agencies named pairing-based cryptography among the most vulnerable on "
+        "30 December 2026 and asked for immediate mitigation (BLS signatures, KZG "
+        "commitments, Groth16 proofs). It also falls to Shor's algorithm.",
+        "Map what it protects, isolate or add defence in depth now, and move to "
+        "hash-based constructions. Do not start new designs on it.",
     ),
     Rule(
         "WEAK-HASH", "medium", "hash", "MD5 / SHA-1 / MD4",
@@ -298,6 +331,9 @@ RULES = [
         "Use variable-length storage and store an algorithm identifier alongside.",
     ),
 ]
+
+# Named "most vulnerable" in the US government statement of 30 December 2026.
+IMMEDIATE_RULES = {"DSA", "PAIRING", "DH-WEAK-GROUP"}
 
 LIMITATIONS = [
     "Pattern matching on names: it does not prove an algorithm is used, and it "
@@ -508,7 +544,18 @@ def summarize(findings):
             a["severity"] = f["severity"]
     pq_present = any(f["category"] == "post-quantum" and f["context"] in ("code", "config")
                      for f in findings)
-    if by_sev["critical"]:
+    immediate = sorted({f["algorithm"] for f in live
+                        if f.get("rule") in IMMEDIATE_RULES})
+    kex = any(f["severity"] == "critical" and f.get("rule") not in IMMEDIATE_RULES
+              for f in live)
+    if immediate:
+        verdict = ("NOT READY. Found algorithms that US agencies asked to mitigate "
+                   "immediately (30 December 2026): %s. Remove or isolate these first."
+                   % "; ".join(immediate))
+        if kex:
+            verdict += (" Classical-only key establishment was also found; recorded "
+                        "traffic or data is exposed to harvest-now-decrypt-later.")
+    elif by_sev["critical"]:
         verdict = ("NOT READY. Classical-only key establishment was found in code or "
                    "configuration. Recorded traffic or data is exposed to "
                    "harvest-now-decrypt-later. Fix these first.")

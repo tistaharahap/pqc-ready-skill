@@ -1,6 +1,8 @@
 # Standards, deadlines and recent events
 
-Snapshot taken **2026-12-05**. This is the most perishable file in the skill.
+Snapshot taken **2026-12-31**. The NIST schedule (section 3)
+and the 30 December statement (section 6) were checked on that date; the rest
+dates from 2026-12-05. This is the most perishable file in the skill.
 When an answer will drive a plan, a budget or a compliance statement, confirm
 against the primary source and say when you checked.
 
@@ -14,7 +16,7 @@ Confidence labels used below:
 
 1. Timeline
 2. NIST standards status
-3. NIST IR 8547: the transition schedule
+3. NIST transition schedule (30 December 2026)
 4. US federal and national-security requirements
 5. Other jurisdictions and industry targets
 6. November to December 2026 events
@@ -39,6 +41,7 @@ Confidence labels used below:
 | 27 Oct 2026 | NIST publishes the final IR 8547 transition report. |
 | 30 Nov 2026 | Anthropic publishes a theoretical quantum algorithm against structured lattices. |
 | 1-2 Dec 2026 | NSA advisory "Immediate Actions to Push Toward Post-Quantum"; joint statement from eight technology companies. |
+| 30 Dec 2026 | US government follow-up statement names classical algorithms to replace first. NIST moves its transition dates up, superseding IR 8547. |
 
 ## 2. NIST standards status
 
@@ -55,34 +58,55 @@ Confidence labels used below:
 NIST has said it has no current plans to select further KEMs beyond ML-KEM and
 HQC. A separate process for additional signature schemes is ongoing.
 
-## 3. NIST IR 8547: the transition schedule
+## 3. NIST transition schedule (30 December 2026)
 
-Final version published 27 October 2026 (the November 2024 draft is
-withdrawn). [primary for existence and date; details below are reported]
+NIST now publishes per-algorithm status on its Cryptographic Algorithm
+Transitions pages. It states that these statuses and dates **supersede** the
+transition guidance in SP 800-131A and IR 8547. Any plan that quotes
+"deprecated after 2030, disallowed after 2035" is out of date. [primary]
 
-- Quantum-vulnerable public-key algorithms are **deprecated after 2030** and
-  **disallowed after 2035**. This applies to RSA, Diffie-Hellman/MQV, ECDH,
-  ECDSA and EdDSA.
-- **Load-bearing change from the draft:** the 2030 deprecation now covers
-  *all* approved strengths. The 2024 draft only deprecated 112-bit parameters
-  (RSA-2048, P-224) in 2030 and left P-256, P-384, RSA-3072 and Ed25519 alone
-  until 2035. Plans written against the draft that say "we use P-384 so we
-  are fine until 2035" are out of date.
-- "Deprecated" means still usable, with the data owner accepting the risk.
-  "Disallowed" means not permitted for that purpose. Processing old data
-  (decrypting, verifying old signatures) is treated as legacy use.
-- **ML-KEM-768 is the recommended default** parameter set. Other sets are for
-  where 768 is impractical or a higher level is required.
-- **Hybrids are accommodated.** A hybrid key establishment can be acceptable
-  (including for FIPS 140 validation) when at least one component is an
-  approved scheme and the secrets are combined with an approved method. Dual
-  signatures are acceptable if at least one component is approved. NIST
-  describes hybrids as transitional and sets no end date for them.
-- LMS and XMSS are named for software and firmware signing. Devices whose
-  verification code cannot be updated and that may still be in service when a
-  capable quantum computer exists should verify quantum-resistant signatures.
-- Symmetric algorithms and hashes at current approved strengths are not being
-  retired on this schedule.
+| Algorithm | Now | After 2027 | After 2028 | After 2032 (planned) |
+|---|---|---|---|---|
+| ECDSA, ECDH on curves under 384 bits (P-224, P-256); Ed25519 | Deprecated | Disallowed | Disallowed | Disallowed |
+| ECDSA, ECDH on P-384, P-521; Ed448 | Acceptable | Acceptable | Deprecated | Disallowed |
+| RSA, 2048 bits and up (signing and key establishment) | Acceptable | Acceptable | Deprecated | Disallowed |
+| Finite-field DH, safe-prime groups of 2048 bits and up (ffdhe2048+, MODP 14 to 18) | Acceptable | Acceptable | Deprecated | Disallowed |
+| Finite-field DH/MQV with FIPS 186-type parameters | Disallowed | Disallowed | Disallowed | Disallowed |
+| DSA signing | Disallowed | Disallowed | Disallowed | Disallowed |
+| ML-KEM, ML-DSA, SLH-DSA, LMS/HSS, XMSS | Acceptable | Acceptable | Acceptable | Acceptable |
+
+"After" means after 31 December of that year. How to read it:
+
+- **Deprecated**: may still be used, with some security risk the relying party
+  must assess. **Disallowed**: not permitted for that purpose. **Legacy use**:
+  only for processing data that is already protected.
+- Verifying existing signatures and recomputing keys for already protected
+  data stay possible as legacy use after the disallow dates.
+- **P-384 is not a destination.** It gains one year over P-256 before
+  deprecation and is disallowed with everything else.
+- **Hybrids are accommodated.** After new use of a classical scheme is
+  disallowed, it can still be one input to an approved composite (hybrid)
+  key-establishment technique, for example combined with ML-KEM, as long as
+  another input comes from an approved scheme. Dual signatures get the same
+  treatment when at least one component is approved.
+- **X25519 is not named** in the parts of the schedule checked for this
+  snapshot, and it is not a NIST-approved key-agreement scheme. In
+  `X25519MLKEM768` the approved component is ML-KEM-768. [the approval
+  reasoning is reported, not NIST text]
+- **Order of inputs can matter for FIPS 140.** Current SP 800-56C rules were
+  reported to want the approved secret first. `X25519MLKEM768` puts ML-KEM
+  first; `SecP256r1MLKEM768` puts P-256 first, which becomes a question once
+  P-256 is disallowed. NIST was reported to plan an update allowing either
+  order. Confirm with the validation lab. [reported]
+- ML-KEM-768 and ML-DSA-65 are NIST's recommended default parameter sets.
+- Symmetric algorithms and SHA-256 and up are not being retired. SHA-1 and
+  112-bit hashes (SHA-224, SHA-512/224, SHA3-224) are disallowed for new
+  protection after 2030, SHA-1 signing already is, and 3DES encryption is
+  already disallowed.
+
+**Background: IR 8547.** The final version (27 October 2026) set 2030 and 2035
+for all quantum-vulnerable public-key algorithms. Its dates lasted two months.
+Expect these dates to move again and check the NIST page before planning.
 
 ## 4. US federal and national-security requirements
 
@@ -91,7 +115,8 @@ withdrawn). [primary for existence and date; details below are reported]
 - High-value assets and high-impact systems: post-quantum **key establishment
   by 31 Dec 2030**, post-quantum **signatures by 31 Dec 2031**.
 - TLS 1.3 support by 2 Jan 2030.
-- Lower-risk systems keep the 2035 goal.
+- Lower-risk systems kept a 2035 goal when these were issued. NIST's December
+  schedule is now earlier; check which date binds the user.
 - A contractor (FAR) rule and revised cryptographic-module validation
   processes were directed; watch for them if the user sells to the US
   government.
@@ -102,6 +127,8 @@ withdrawn). [primary for existence and date; details below are reported]
   firmware and software signing. SLH-DSA is not in the suite.
 - New acquisitions to be CNSA 2.0 compliant from 2027; equipment that cannot
   support it phased out by the end of 2030; in use by the end of 2031.
+- The 30 December 2026 statement tells national security systems to use CNSA
+  2.0, or CNSA 1.0 until 2.0 implementations are possible. [primary]
 - These bind national security systems and their suppliers. Commercial
   organizations often adopt them as a conservative profile.
 
@@ -158,7 +185,8 @@ suppliers' roadmaps set the real deadline.
   than the best existing attacks, which are themselves out of reach.
 - It is a quantum algorithm. No classical improvement against mainstream
   lattice schemes was reported.
-- It does not affect RSA or elliptic curves, which remain broken by Shor.
+- It does not concern RSA or elliptic curves. Those have their own problem:
+  see the 30 December statement below.
 - It does not apply to hash-based signatures (SLH-DSA, LMS, XMSS) or to
   code-based KEMs (HQC). FN-DSA also uses structured (NTRU) lattices and
   should be treated as in the same family until assessed.
@@ -181,9 +209,35 @@ Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle
 jointly backed US government guidance to move to the NIST post-quantum
 standards and to accelerate migration. The statement sets no date.
 
+**US government follow-up statement (30 Dec 2026)** [primary]
+
+ODNI, ONCD, NSA, CISA and NIST said that mathematical discoveries by US
+frontier AI labs pose a risk to some traditional public-key cryptography, and
+named what to migrate on an accelerated timeline:
+
+| Tier | Algorithms |
+|---|---|
+| Mitigate **immediately** ("the most vulnerable") | DSA; deprecated Diffie-Hellman groups such as IKE groups 22, 23 and 24; elliptic-curve pairing-based cryptography |
+| Transition **quickly** | Prime-field elliptic curves other than P-384 or P-521, with ECDH P-256, ECDSA P-256 and Ed25519 as examples |
+
+- **Not disclosed:** the attacks, their cost, or how many bits were lost.
+- **Not named:** X25519, secp256k1, RSA and hybrids. X25519 and secp256k1 are
+  prime-field curves other than P-384 and P-521, so the wording covers them.
+  That is a reading of the text, shared by at least one outside analysis, not
+  something the agencies spelled out.
+- Where replacement is not possible yet, the statement points to compensating
+  controls that remove exposure.
+- Prioritize by asset value, long-term confidentiality, exposure and time to
+  transition.
+- **Related:** on 6 December 2026 the Ethereum Foundation said BN254 should be
+  treated as insecure, including against classical attackers. [primary]
+
 **Net effect on recommendations**
 
-- Keep migrating off RSA and elliptic curves. That urgency is unchanged.
+- Keep migrating off RSA and elliptic curves. For curves under 384 bits the
+  urgency went up: the deadline is the end of 2027 and the concern is not
+  only quantum.
+- Remove DSA, DH groups 22 to 24 and pairings first.
 - ML-KEM remains the default, deployed as a hybrid.
 - Treat ML-KEM-768 as the floor; use 1024 where affordable for long-lived
   secrets.
@@ -192,7 +246,7 @@ standards and to accelerate migration. The statement sets no date.
 
 ## 7. Reading cryptanalysis news
 
-When a headline says a post-quantum scheme is "broken", work through these
+When a headline says a scheme is "broken", work through these
 before changing any advice:
 
 1. **Search for the primary source and expert commentary.** Do not rely on
@@ -223,10 +277,16 @@ and many alarming preprints have turned out to be wrong.
 - FIPS 203: https://csrc.nist.gov/pubs/fips/203/final
 - FIPS 204: https://csrc.nist.gov/pubs/fips/204/final
 - FIPS 205: https://csrc.nist.gov/pubs/fips/205/final
-- NIST IR 8547 (final): https://csrc.nist.gov/pubs/ir/8547/final
+- NIST algorithm transitions: https://csrc.nist.gov/projects/crypto-transitions
+- NIST transition timelines (per algorithm): https://csrc.nist.gov/projects/crypto-transitions/timelines
+- NIST announcement: https://csrc.nist.gov/News/2026/accelerating-cryptographic-algorithm-transition
+- US government follow-up statement: https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4687735/usg-follow-up-joint-statement-on-post-quantum-cryptography/
+- Analysis of that statement (Symbolic Software): https://symbolic.software/blog/2026-12-31-usg-post-quantum-follow-up/
+- BN254 warning (Ethereum Foundation): https://blog.ethereum.org/2026/12/06/bn254-security-warning
+- NIST IR 8547 (final, dates superseded): https://csrc.nist.gov/pubs/ir/8547/final
 - CISA quantum readiness: https://www.cisa.gov/quantum
 - NSA advisory PP-26-4956: https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF
-- Joint statement: https://openai.com/index/joint-statement-post-quantum-cryptography/
+- Joint statement (companies): https://openai.com/index/joint-statement-post-quantum-cryptography/
 - OpenSSH post-quantum page: https://www.openssh.org/pq.html
 - Open Quantum Safe: https://openquantumsafe.org/
 - Cloudflare post-quantum posts: https://blog.cloudflare.com/tag/post-quantum/

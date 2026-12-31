@@ -77,22 +77,29 @@ Score each row:
 
 Typical resulting order:
 
+0. DSA, DH groups 22 to 24 and pairing-based cryptography, wherever they are
+   found. US agencies asked for immediate mitigation on 30 December 2026.
+   If replacement takes time, isolate the system or disable the feature.
 1. Internet-facing and inter-site key exchange for sensitive data.
 2. Firmware/boot/code-signing roots for devices with long service lives.
 3. Asymmetric key wrapping for stored data and backups.
 4. Internal service-to-service key exchange.
 5. Internal PKI and certificate signatures.
-6. Tokens and request signing.
+6. Tokens and request signing. P-256 and Ed25519 keys before RSA and P-384.
 7. Symmetric and hash upgrades (AES-128 to AES-256 where required).
 
 ## 4. Phased plan template
 
-Adjust dates to the organization's own mandate. For orientation, NIST
-deprecates quantum-vulnerable public-key algorithms after 2030 and disallows
-them after 2035, and several large technology companies have set 2029 as
-their own completion target.
+Adjust dates to the organization's own mandate. For orientation, NIST's
+December 2026 schedule disallows curves under 384 bits (P-256, Ed25519) after
+2027, deprecates RSA and P-384 after 2028, and plans to disallow
+quantum-vulnerable public-key algorithms after 2032. Several large technology
+companies have set 2029 as their own completion target. Plans written against
+the older 2030/2035 dates need to be redone.
 
 **Phase 0: now (weeks)**
+- Remove DSA, DH groups 22 to 24 and pairing-based schemes, or isolate them.
+- Stop issuing new P-256 and Ed25519 keys where the peer allows something else.
 - Name an owner. Run the inventory. Scan repositories. Probe endpoints.
 - Upgrade TLS libraries; enable TLS 1.3; remove classical-only group pins.
 - Confirm hybrid key exchange on the edge, and on edge-to-origin links.
@@ -109,7 +116,9 @@ their own completion target.
 - Decide the firmware/code-signing scheme for new products.
 
 **Phase 2: following year**
-- Post-quantum or hybrid signatures in internal PKI and signing pipelines.
+- Post-quantum or hybrid signatures in internal PKI and signing pipelines,
+  finishing P-256 and Ed25519 signing keys before the end of 2027 where NIST
+  dates apply.
 - New devices ship with post-quantum verification or an updatable verifier.
 - Rotation drills: switch a parameter set, then switch an algorithm family,
   in a staging environment, and time it.
@@ -215,6 +224,7 @@ algorithm is not an answer.
 - Leaving a five-year-old `ssl_ecdh_curve` or `KexAlgorithms` line in place.
 - Fixed-size columns and buffers for keys and signatures.
 - Treating QKD as the migration plan.
+- Moving from P-256 to P-384 and calling it a migration.
 - Creating a new 20-year root CA or device identity with RSA or ECDSA.
 - Assuming a library that implements an algorithm is validated for compliance.
 
